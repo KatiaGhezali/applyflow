@@ -7,103 +7,63 @@ import {
   ArrowRight,
   MoreHorizontal,
 } from "lucide-react";
+import { useApplications } from "../context/useApplications";
+import { Link } from "react-router-dom";
 import { useUserSettings } from "../context/useUserSettings";
-
-const stats = [
-  {
-    label: "Total applications",
-    value: "24",
-    change: "+12%",
-    description: "vs. last month",
-    icon: BriefcaseBusiness,
-    color: "purple",
-  },
-  {
-    label: "Interviews scheduled",
-    value: "08",
-    change: "+3",
-    description: "this month",
-    icon: CalendarDays,
-    color: "blue",
-  },
-  {
-    label: "Offers received",
-    value: "03",
-    change: "+2",
-    description: "this month",
-    icon: Trophy,
-    color: "green",
-  },
-  {
-    label: "Rejected",
-    value: "05",
-    change: "—",
-    description: "this month",
-    icon: XCircle,
-    color: "orange",
-  },
-];
-
-const applications = [
-  {
-    company: "Stripe",
-    initials: "S",
-    role: "Frontend Developer",
-    date: "Nov 18, 2026",
-    status: "Interview",
-    color: "stripe",
-  },
-  {
-    company: "Notion",
-    initials: "N",
-    role: "React Developer",
-    date: "Nov 16, 2026",
-    status: "Applied",
-    color: "notion",
-  },
-  {
-    company: "Figma",
-    initials: "F",
-    role: "UI Engineer",
-    date: "Nov 14, 2026",
-    status: "Technical test",
-    color: "figma",
-  },
-  {
-    company: "Linear",
-    initials: "L",
-    role: "Frontend Engineer",
-    date: "Nov 12, 2026",
-    status: "Offer",
-    color: "linear",
-  },
-];
-
-const interviews = [
-  {
-    company: "Stripe",
-    role: "Frontend Developer",
-    type: "Technical interview",
-    date: "Tomorrow",
-    time: "10:30 AM",
-    initials: "S",
-    color: "stripe",
-  },
-  {
-    company: "Vercel",
-    role: "Junior React Developer",
-    type: "Initial screening",
-    date: "Nov 24",
-    time: "2:00 PM",
-    initials: "V",
-    color: "vercel",
-  },
-];
 
 function Dashboard() {
   const { settings } = useUserSettings();
+  const { applications, interviews } = useApplications();
 
   const firstName = settings.fullName.trim().split(/\s+/)[0] || "there";
+
+  const stats = [
+    {
+      label: "Total applications",
+      value: applications.length,
+      icon: BriefcaseBusiness,
+      color: "purple",
+      description: "All time",
+    },
+    {
+      label: "Interviews scheduled",
+      value: interviews.filter((item) => item.status === "Scheduled").length,
+      icon: CalendarDays,
+      color: "blue",
+      description: "Scheduled interviews",
+    },
+    {
+      label: "Offers received",
+      value: applications.filter((item) => item.status === "Offer").length,
+      icon: Trophy,
+      color: "green",
+      description: "All time",
+    },
+    {
+      label: "Rejected",
+      value: applications.filter((item) => item.status === "Rejected").length,
+      icon: XCircle,
+      color: "orange",
+      description: "All time",
+    },
+  ];
+
+  const recentApplications = [...applications]
+    .sort((a, b) => new Date(b.dateApplied || 0) - new Date(a.dateApplied || 0))
+    .slice(0, 4);
+
+  const formatApplicationDate = (date) => {
+    if (!date) return "—";
+
+    return new Date(`${date.slice(0, 10)}T00:00:00`).toLocaleDateString(
+      "en-US",
+      {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      },
+    );
+  };
   return (
     <div className="dashboard">
       <section className="welcome-section">
@@ -146,9 +106,6 @@ function Dashboard() {
 
               <div className="stat-value-row">
                 <h2>{stat.value}</h2>
-                <span className={`stat-change stat-change-${stat.color}`}>
-                  {stat.change}
-                </span>
               </div>
 
               <p className="stat-description">{stat.description}</p>
@@ -165,9 +122,9 @@ function Dashboard() {
               <p>Keep track of your latest opportunities.</p>
             </div>
 
-            <a href="/applications" className="text-link">
+            <Link to="/applications" className="text-link">
               View all <ArrowRight size={16} />
-            </a>
+            </Link>
           </div>
 
           <div className="applications-table-wrapper">
@@ -183,21 +140,19 @@ function Dashboard() {
               </thead>
 
               <tbody>
-                {applications.map((application) => (
-                  <tr key={application.company}>
+                {recentApplications.map((application) => (
+                  <tr key={application.id}>
                     <td>
                       <div className="company-cell">
-                        <div
-                          className={`company-logo company-logo-${application.color}`}
-                        >
-                          {application.initials}
+                        <div className="company-logo">
+                          {application.company.charAt(0).toUpperCase()}
                         </div>
                         <strong>{application.company}</strong>
                       </div>
                     </td>
 
-                    <td>{application.role}</td>
-                    <td>{application.date}</td>
+                    <td>{application.position}</td>
+                    <td>{formatApplicationDate(application.dateApplied)}</td>
 
                     <td>
                       <span
@@ -224,9 +179,9 @@ function Dashboard() {
             </table>
           </div>
 
-          <a href="/applications" className="mobile-view-all">
+          <Link to="/applications" className="mobile-view-all">
             View all applications <ArrowRight size={16} />
-          </a>
+          </Link>
         </article>
 
         <article className="panel interviews-panel">
@@ -246,24 +201,39 @@ function Dashboard() {
           </div>
 
           <div className="interviews-list">
-            {interviews.map((interview) => (
-              <div className="interview-item" key={interview.company}>
-                <div className={`company-logo company-logo-${interview.color}`}>
-                  {interview.initials}
-                </div>
-
-                <div className="interview-details">
-                  <strong>{interview.company}</strong>
-                  <span>{interview.role}</span>
-                  <small>{interview.type}</small>
-                </div>
-
-                <div className="interview-date">
-                  <strong>{interview.date}</strong>
-                  <span>{interview.time}</span>
-                </div>
+            {interviews.filter((interview) => interview.status === "Scheduled")
+              .length === 0 ? (
+              <div className="applications-empty-state">
+                <CalendarDays size={24} />
+                <p>No upcoming interviews yet.</p>
+                <span>Your scheduled interviews will appear here.</span>
               </div>
-            ))}
+            ) : (
+              interviews
+                .filter((interview) => interview.status === "Scheduled")
+                .map((interview) => (
+                  <div className="interview-item" key={interview.id}>
+                    <div className="company-logo">
+                      {interview.company?.charAt(0).toUpperCase() || "?"}
+                    </div>
+
+                    <div className="interview-details">
+                      <strong>{interview.company}</strong>
+                      <span>{interview.position}</span>
+                      <small>{interview.interviewType}</small>
+                    </div>
+
+                    <div className="interview-date">
+                      <strong>
+                        {formatApplicationDate(
+                          String(interview.date).slice(0, 10),
+                        )}
+                      </strong>
+                      <span>{interview.time}</span>
+                    </div>
+                  </div>
+                ))
+            )}
           </div>
 
           <a href="/interviews" className="text-link interview-link">

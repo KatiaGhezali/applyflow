@@ -10,6 +10,7 @@ import {
   Layers3,
   X,
 } from "lucide-react";
+import { useApplications } from "../context/useApplications";
 import { useUserSettings } from "../context/useUserSettings";
 import { useAuth } from "../context/useAuth";
 
@@ -21,6 +22,7 @@ const navigation = [
 ];
 
 function Sidebar({ isOpen, onClose }) {
+  const { applications } = useApplications();
   const { settings } = useUserSettings();
   const { logout } = useAuth();
   const navigate = useNavigate();
@@ -73,7 +75,7 @@ function Sidebar({ isOpen, onClose }) {
               <span>{label}</span>
 
               {label === "Applications" && (
-                <span className="nav-count">12</span>
+                <span className="nav-count">{applications.length}</span>
               )}
             </NavLink>
           ))}

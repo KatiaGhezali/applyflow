@@ -15,6 +15,7 @@ function Login() {
 
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -27,10 +28,15 @@ function Login() {
     setError("");
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
 
-    const result = login(formData.email.trim(), formData.password);
+    setError("");
+    setIsSubmitting(true);
+
+    const result = await login(formData.email.trim(), formData.password);
+
+    setIsSubmitting(false);
 
     if (!result.success) {
       setError(result.message);
@@ -101,9 +107,9 @@ function Login() {
 
           {error && <p className="auth-error">{error}</p>}
 
-          <button type="submit" className="auth-submit">
-            Sign in
-            <ArrowRight size={18} />
+          <button type="submit" className="auth-submit" disabled={isSubmitting}>
+            {isSubmitting ? "Signing in..." : "Sign in"}
+            {!isSubmitting && <ArrowRight size={18} />}
           </button>
         </form>
 

@@ -1,46 +1,78 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AuthContext } from "./AuthContext.js";
+import apiRequest from "../services/api.js";
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const login = (email, password) => {
-    if (!email || !password) {
-      return {
-        success: false,
-        message: "Please enter your email and password.",
-      };
-    }
+  // Restore the user's session when the application loads.
+  useEffect(() => {
+    const verifySession = async () => {
+      const token = localStorage.getItem("applyflow_token");
 
-    const loggedInUser = {
-      fullName: email.split("@")[0],
-      email,
+      if (!token) {
+        setIsLoading(false);
+        return;
+      }
+
+      try {
+        const data = await apiRequest("/auth/me");
+        setUser(data.user);
+      } catch {
+        localStorage.removeItem("applyflow_token");
+        setUser(null);
+      } finally {
+        setIsLoading(false);
+      }
     };
 
-    setUser(loggedInUser);
+    verifySession();
+  }, []);
 
-    return { success: true };
-  };
+  // Register a new account
+  const register = async (fullName, email, password) => {
+    try {
+      const data = await apiRequest("/auth/register", {
+        method: "POST",
+        body: JSON.stringify({ fullName, email, password }),
+      });
 
-  const register = (fullName, email, password) => {
-    if (!fullName || !email || !password) {
+      localStorage.setItem("applyflow_token", data.token);
+      setUser(data.user);
+
+      return { success: true };
+    } catch (error) {
       return {
         success: false,
-        message: "Please complete all required fields.",
+        message: error.message,
       };
     }
-
-    const newUser = {
-      fullName,
-      email,
-    };
-
-    setUser(newUser);
-
-    return { success: true };
   };
 
+  // Log in an existing user
+  const login = async (email, password) => {
+    try {
+      const data = await apiRequest("/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ email, password }),
+      });
+
+      localStorage.setItem("applyflow_token", data.token);
+      setUser(data.user);
+
+      return { success: true };
+    } catch (error) {
+      return {
+        success: false,
+        message: error.message,
+      };
+    }
+  };
+
+  // Log out the current user.
   const logout = () => {
+    localStorage.removeItem("applyflow_token");
     setUser(null);
   };
 
@@ -49,6 +81,7 @@ export function AuthProvider({ children }) {
       value={{
         user,
         isAuthenticated: Boolean(user),
+        isLoading,
         login,
         register,
         logout,

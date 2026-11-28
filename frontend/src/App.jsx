@@ -38,13 +38,21 @@ function PlaceholderPage({ title }) {
 }
 
 function PublicRoute({ children }) {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isLoading } = useAuth();
+
+  if (isLoading) {
+    return <div className="auth-loading">Loading...</div>;
+  }
 
   return isAuthenticated ? <Navigate to="/" replace /> : children;
 }
 
 function ProtectedRoute({ children }) {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isLoading } = useAuth();
+
+  if (isLoading) {
+    return <div className="auth-loading">Loading...</div>;
+  }
 
   return isAuthenticated ? children : <Navigate to="/login" replace />;
 }

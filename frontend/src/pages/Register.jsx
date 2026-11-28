@@ -18,6 +18,7 @@ function Register() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -30,7 +31,7 @@ function Register() {
     setError("");
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
 
     if (formData.password.length < 8) {
@@ -43,11 +44,16 @@ function Register() {
       return;
     }
 
-    const result = register(
+    setError("");
+    setIsSubmitting(true);
+
+    const result = await register(
       formData.fullName.trim(),
       formData.email.trim(),
       formData.password,
     );
+
+    setIsSubmitting(false);
 
     if (!result.success) {
       setError(result.message);
@@ -160,9 +166,9 @@ function Register() {
 
           {error && <p className="auth-error">{error}</p>}
 
-          <button type="submit" className="auth-submit">
-            Create account
-            <ArrowRight size={18} />
+          <button type="submit" className="auth-submit" disabled={isSubmitting}>
+            {isSubmitting ? "Creating account..." : "Create account"}
+            {!isSubmitting && <ArrowRight size={18} />}
           </button>
         </form>
 

@@ -1,42 +1,134 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ApplicationContext } from "./ApplicationContext";
-import { initialApplications } from "../data/applications";
 import { initialInterviews } from "../data/interviews";
+import { useAuth } from "./useAuth";
+import apiRequest from "../services/api";
+
+// Convert MongoDB application documents into the format
+// already expected by the frontend components.
+const mapApplication = (application) => ({
+  ...application,
+  id: String(application._id),
+  dateApplied: application.dateApplied
+    ? String(application.dateApplied).slice(0, 10)
+    : "",
+});
 
 export function ApplicationProvider({ children }) {
-  const [applications, setApplications] = useState(initialApplications);
+  const { user, isLoading: isAuthLoading } = useAuth();
+  const userId = user?.id;
+
+  const [applications, setApplications] = useState([]);
+  const [isApplicationsLoading, setIsApplicationsLoading] = useState(true);
+  const [applicationsError, setApplicationsError] = useState("");
+
+  // Interviews will be connected to MongoDB in the next integration step.
   const [interviews, setInterviews] = useState(initialInterviews);
 
-  // Application actions
-  const addApplication = (formData) => {
-    const newApplication = {
-      ...formData,
-      id: Date.now(),
+  // Load the logged-in user's applications.
+  useEffect(() => {
+    if (isAuthLoading || !userId) return;
+
+    let isActive = true;
+
+    const fetchApplications = async () => {
+      setIsApplicationsLoading(true);
+      setApplicationsError("");
+
+      try {
+        const data = await apiRequest("/applications");
+
+        if (isActive) {
+          setApplications(data.applications.map(mapApplication));
+        }
+      } catch (error) {
+        if (isActive) {
+          setApplications([]);
+          setApplicationsError(error.message);
+        }
+      } finally {
+        if (isActive) {
+          setIsApplicationsLoading(false);
+        }
+      }
     };
 
-    setApplications((current) => [newApplication, ...current]);
+    fetchApplications();
+
+    return () => {
+      isActive = false;
+    };
+  }, [isAuthLoading, userId]);
+
+  // Create an application in MongoDB.
+  const addApplication = async (formData) => {
+    try {
+      const data = await apiRequest("/applications", {
+        method: "POST",
+        body: JSON.stringify(formData),
+      });
+
+      const newApplication = mapApplication(data.application);
+
+      setApplications((current) => [newApplication, ...current]);
+      setApplicationsError("");
+
+      return newApplication;
+    } catch (error) {
+      setApplicationsError(error.message);
+      throw error;
+    }
   };
 
-  const updateApplication = (id, updatedData) => {
-    setApplications((current) =>
-      current.map((application) =>
-        application.id === id ? { ...updatedData, id } : application,
-      ),
-    );
+  // Update an application in MongoDB.
+  const updateApplication = async (id, updatedData) => {
+    try {
+      const data = await apiRequest(`/applications/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(updatedData),
+      });
+
+      const updatedApplication = mapApplication(data.application);
+
+      setApplications((current) =>
+        current.map((application) =>
+          application.id === id ? updatedApplication : application,
+        ),
+      );
+
+      setApplicationsError("");
+
+      return updatedApplication;
+    } catch (error) {
+      setApplicationsError(error.message);
+      throw error;
+    }
   };
 
-  const deleteApplication = (id) => {
-    setApplications((current) =>
-      current.filter((application) => application.id !== id),
-    );
+  // Delete an application from MongoDB.
+  const deleteApplication = async (id) => {
+    try {
+      await apiRequest(`/applications/${id}`, {
+        method: "DELETE",
+      });
 
-    // Remove interviews linked to the deleted application.
-    setInterviews((current) =>
-      current.filter((interview) => interview.applicationId !== id),
-    );
+      setApplications((current) =>
+        current.filter((application) => application.id !== id),
+      );
+
+      // The backend also deletes interviews associated with this application.
+      setInterviews((current) =>
+        current.filter((interview) => interview.applicationId !== id),
+      );
+
+      setApplicationsError("");
+    } catch (error) {
+      setApplicationsError(error.message);
+      throw error;
+    }
   };
 
-  // Interview actions
+  // Temporary local interview actions.
   const addInterview = (formData) => {
     const newInterview = {
       ...formData,
@@ -63,7 +155,10 @@ export function ApplicationProvider({ children }) {
   return (
     <ApplicationContext.Provider
       value={{
-        applications,
+        applications: userId ? applications : [],
+        isApplicationsLoading:
+          isAuthLoading || (Boolean(userId) && isApplicationsLoading),
+        applicationsError: userId ? applicationsError : "",
         addApplication,
         updateApplication,
         deleteApplication,

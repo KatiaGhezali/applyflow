@@ -40,6 +40,7 @@ function ApplicationModalForm({ onClose, onSave, application }) {
   }));
 
   const [error, setError] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
 
   const isEditing = Boolean(application);
 
@@ -54,7 +55,7 @@ function ApplicationModalForm({ onClose, onSave, application }) {
     if (error) setError("");
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
 
     if (!formData.company.trim() || !formData.position.trim()) {
@@ -62,23 +63,34 @@ function ApplicationModalForm({ onClose, onSave, application }) {
       return;
     }
 
-    onSave({
-      ...formData,
-      company: formData.company.trim(),
-      position: formData.position.trim(),
-      location: formData.location.trim(),
-      website: formData.website.trim(),
-      notes: formData.notes.trim(),
-    });
+    setIsSaving(true);
+    setError("");
 
-    onClose();
+    try {
+      await onSave({
+        ...formData,
+        company: formData.company.trim(),
+        position: formData.position.trim(),
+        location: formData.location.trim(),
+        website: formData.website.trim(),
+        notes: formData.notes.trim(),
+      });
+
+      onClose();
+    } catch (error) {
+      setError(error.message || "Unable to save the application.");
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
     <div
       className="modal-overlay"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget && !isSaving) {
+          onClose();
+        }
       }}
     >
       <section
@@ -107,6 +119,7 @@ function ApplicationModalForm({ onClose, onSave, application }) {
             type="button"
             onClick={onClose}
             aria-label="Close modal"
+            disabled={isSaving}
           >
             <X size={20} />
           </button>
@@ -216,12 +229,21 @@ function ApplicationModalForm({ onClose, onSave, application }) {
               className="button button-secondary"
               type="button"
               onClick={onClose}
+              disabled={isSaving}
             >
               Cancel
             </button>
 
-            <button className="button button-primary" type="submit">
-              {isEditing ? "Save changes" : "Add application"}
+            <button
+              className="button button-primary"
+              type="submit"
+              disabled={isSaving}
+            >
+              {isSaving
+                ? "Saving..."
+                : isEditing
+                  ? "Save changes"
+                  : "Add application"}
             </button>
           </div>
         </form>
