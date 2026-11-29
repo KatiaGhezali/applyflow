@@ -26,11 +26,18 @@ function Dashboard() {
       description: "All time",
     },
     {
+      label: "Applications in interview stage",
+      value: applications.filter((item) => item.status === "Interview").length,
+      icon: ArrowUpRight,
+      color: "blue",
+      description: "Application pipeline",
+    },
+    {
       label: "Interviews scheduled",
       value: interviews.filter((item) => item.status === "Scheduled").length,
       icon: CalendarDays,
-      color: "blue",
-      description: "Scheduled interviews",
+      color: "purple",
+      description: "Scheduled appointments",
     },
     {
       label: "Offers received",
@@ -68,7 +75,16 @@ function Dashboard() {
     <div className="dashboard">
       <section className="welcome-section">
         <div>
-          <p className="welcome-eyebrow">FRIDAY, NOVEMBER 20, 2026</p>
+          <p className="welcome-eyebrow">
+            {new Date()
+              .toLocaleDateString("en-US", {
+                weekday: "long",
+                month: "long",
+                day: "numeric",
+                year: "numeric",
+              })
+              .toUpperCase()}
+          </p>
           <h1>
             Good morning, {firstName} <span>✦</span>
           </h1>

@@ -69,6 +69,7 @@ function KanbanBoard() {
   const { applications, updateApplication } = useApplications();
 
   const [dragOverColumn, setDragOverColumn] = useState(null);
+  const [actionError, setActionError] = useState("");
 
   const handleDragStart = (event, application) => {
     event.dataTransfer.effectAllowed = "move";
@@ -88,18 +89,24 @@ function KanbanBoard() {
     }
   };
 
-  const handleDrop = (event, columnTitle) => {
+  const handleDrop = async (event, columnTitle) => {
     event.preventDefault();
 
-    const applicationId = Number(event.dataTransfer.getData("text/plain"));
+    // MongoDB ObjectIds must remain strings.
+    const applicationId = event.dataTransfer.getData("text/plain");
 
     const application = applications.find((item) => item.id === applicationId);
 
     if (application && application.status !== columnTitle) {
-      updateApplication(application.id, {
-        ...application,
-        status: columnTitle,
-      });
+      try {
+        setActionError("");
+
+        await updateApplication(application.id, {
+          status: columnTitle,
+        });
+      } catch (error) {
+        setActionError(error.message || "Failed to update application status.");
+      }
     }
 
     setDragOverColumn(null);
@@ -130,6 +137,11 @@ function KanbanBoard() {
         <span>Drag and drop cards between columns to update their status.</span>
       </div>
 
+      {actionError && (
+        <p className="form-error" role="alert">
+          {actionError}
+        </p>
+      )}
       <section className="kanban-columns">
         {columns.map((column) => {
           const columnApplications = applications.filter(

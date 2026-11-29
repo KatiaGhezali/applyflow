@@ -37,6 +37,7 @@ function InterviewModalForm({ onClose, onSave, interview, applications }) {
   }));
 
   const [error, setError] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
 
   const isEditing = Boolean(interview);
 
@@ -56,7 +57,7 @@ function InterviewModalForm({ onClose, onSave, interview, applications }) {
     if (error) setError("");
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
 
     if (!formData.applicationId || !formData.date || !formData.time) {
@@ -64,22 +65,31 @@ function InterviewModalForm({ onClose, onSave, interview, applications }) {
       return;
     }
 
-    onSave({
-      ...formData,
-      applicationId: Number(formData.applicationId),
-      location: formData.location.trim(),
-      meetingLink: formData.meetingLink.trim(),
-      notes: formData.notes.trim(),
-    });
+    setIsSaving(true);
+    setError("");
 
-    onClose();
+    try {
+      await onSave({
+        ...formData,
+        applicationId: String(formData.applicationId),
+        location: formData.location.trim(),
+        meetingLink: formData.meetingLink.trim(),
+        notes: formData.notes.trim(),
+      });
+
+      onClose();
+    } catch (saveError) {
+      setError(saveError.message || "Unable to save the interview.");
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
     <div
       className="modal-overlay"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget && !isSaving) onClose();
       }}
     >
       <section
@@ -107,6 +117,7 @@ function InterviewModalForm({ onClose, onSave, interview, applications }) {
             className="modal-close-button"
             type="button"
             onClick={onClose}
+            disabled={isSaving}
             aria-label="Close modal"
           >
             <X size={20} />
@@ -122,6 +133,7 @@ function InterviewModalForm({ onClose, onSave, interview, applications }) {
                 value={formData.applicationId}
                 onChange={handleChange}
                 required
+                disabled={isSaving}
               >
                 <option value="">Select an application</option>
 
@@ -141,6 +153,7 @@ function InterviewModalForm({ onClose, onSave, interview, applications }) {
                 value={formData.date}
                 onChange={handleChange}
                 required
+                disabled={isSaving}
               />
             </label>
 
@@ -152,6 +165,7 @@ function InterviewModalForm({ onClose, onSave, interview, applications }) {
                 value={formData.time}
                 onChange={handleChange}
                 required
+                disabled={isSaving}
               />
             </label>
 
@@ -161,6 +175,7 @@ function InterviewModalForm({ onClose, onSave, interview, applications }) {
                 name="interviewType"
                 value={formData.interviewType}
                 onChange={handleChange}
+                disabled={isSaving}
               >
                 {interviewTypes.map((type) => (
                   <option key={type} value={type}>
@@ -176,6 +191,7 @@ function InterviewModalForm({ onClose, onSave, interview, applications }) {
                 name="status"
                 value={formData.status}
                 onChange={handleChange}
+                disabled={isSaving}
               >
                 {interviewStatuses.map((status) => (
                   <option key={status} value={status}>
@@ -193,6 +209,7 @@ function InterviewModalForm({ onClose, onSave, interview, applications }) {
                 value={formData.location}
                 onChange={handleChange}
                 placeholder="e.g. Company office, meeting room"
+                disabled={isSaving}
               />
             </label>
 
@@ -204,6 +221,7 @@ function InterviewModalForm({ onClose, onSave, interview, applications }) {
                 value={formData.meetingLink}
                 onChange={handleChange}
                 placeholder="https://meet.google.com/..."
+                disabled={isSaving}
               />
             </label>
 
@@ -215,6 +233,7 @@ function InterviewModalForm({ onClose, onSave, interview, applications }) {
                 onChange={handleChange}
                 placeholder="Add preparation notes or other details..."
                 rows="3"
+                disabled={isSaving}
               />
             </label>
           </div>
@@ -226,12 +245,21 @@ function InterviewModalForm({ onClose, onSave, interview, applications }) {
               className="button button-secondary"
               type="button"
               onClick={onClose}
+              disabled={isSaving}
             >
               Cancel
             </button>
 
-            <button className="button button-primary" type="submit">
-              {isEditing ? "Save changes" : "Schedule interview"}
+            <button
+              className="button button-primary"
+              type="submit"
+              disabled={isSaving}
+            >
+              {isSaving
+                ? "Saving..."
+                : isEditing
+                  ? "Save changes"
+                  : "Schedule interview"}
             </button>
           </div>
         </form>

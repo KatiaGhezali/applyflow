@@ -152,6 +152,8 @@ function Interviews() {
   const {
     applications,
     interviews,
+    isInterviewsLoading,
+    interviewsError,
     addInterview,
     updateInterview,
     deleteInterview,
@@ -161,6 +163,7 @@ function Interviews() {
   const [editingInterview, setEditingInterview] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [activeFilter, setActiveFilter] = useState("All");
+  const [actionError, setActionError] = useState("");
 
   const filters = ["All", "Scheduled", "Completed", "Cancelled"];
 
@@ -207,11 +210,13 @@ function Interviews() {
 
   const openAddModal = () => {
     setEditingInterview(null);
+    setActionError("");
     setIsModalOpen(true);
   };
 
   const openEditModal = (interview) => {
     setEditingInterview(interview);
+    setActionError("");
     setIsModalOpen(true);
   };
 
@@ -220,23 +225,27 @@ function Interviews() {
     setEditingInterview(null);
   };
 
-  const handleSaveInterview = (formData) => {
+  const handleSaveInterview = async (formData) => {
     if (editingInterview) {
-      updateInterview(editingInterview.id, formData);
+      await updateInterview(editingInterview.id, formData);
     } else {
-      addInterview(formData);
+      await addInterview(formData);
     }
-
-    closeModal();
   };
 
-  const handleDeleteInterview = (interview) => {
+  const handleDeleteInterview = async (interview) => {
     const confirmed = window.confirm(
       "Are you sure you want to delete this interview?",
     );
 
-    if (confirmed) {
-      deleteInterview(interview.id);
+    if (!confirmed) return;
+
+    setActionError("");
+
+    try {
+      await deleteInterview(interview.id);
+    } catch (error) {
+      setActionError(error.message || "Unable to delete the interview.");
     }
   };
 
@@ -366,7 +375,20 @@ function Interviews() {
           </div>
         </div>
 
-        {filteredInterviews.length > 0 ? (
+        {(interviewsError || actionError) && (
+          <p
+            role="alert"
+            className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700"
+          >
+            {actionError || interviewsError}
+          </p>
+        )}
+
+        {isInterviewsLoading ? (
+          <div className="py-16 text-center text-sm text-slate-500">
+            Loading interviews...
+          </div>
+        ) : filteredInterviews.length > 0 ? (
           <motion.div layout className="mt-6 grid gap-4 xl:grid-cols-2">
             {filteredInterviews.map((interview) => (
               <InterviewCard

@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { ApplicationContext } from "./ApplicationContext";
-import { initialInterviews } from "../data/interviews";
 import { useAuth } from "./useAuth";
 import apiRequest from "../services/api";
 
@@ -14,6 +13,26 @@ const mapApplication = (application) => ({
     : "",
 });
 
+// Convert MongoDB interview documents into the frontend format.
+const mapInterview = (interview) => ({
+  ...interview,
+  id: String(interview._id),
+  applicationId: String(interview.application?._id ?? interview.application),
+  company: interview.application?.company || "",
+  position: interview.application?.position || "",
+  date: interview.date ? String(interview.date).slice(0, 10) : "",
+});
+
+// Convert the frontend's applicationId into the backend's application field.
+const toInterviewPayload = (formData) => {
+  const { applicationId, ...rest } = formData;
+
+  return {
+    ...rest,
+    application: applicationId,
+  };
+};
+
 export function ApplicationProvider({ children }) {
   const { user, isLoading: isAuthLoading } = useAuth();
   const userId = user?.id;
@@ -22,8 +41,9 @@ export function ApplicationProvider({ children }) {
   const [isApplicationsLoading, setIsApplicationsLoading] = useState(true);
   const [applicationsError, setApplicationsError] = useState("");
 
-  // Interviews will be connected to MongoDB in the next integration step.
-  const [interviews, setInterviews] = useState(initialInterviews);
+  const [interviews, setInterviews] = useState([]);
+  const [isInterviewsLoading, setIsInterviewsLoading] = useState(true);
+  const [interviewsError, setInterviewsError] = useState("");
 
   // Load the logged-in user's applications.
   useEffect(() => {
@@ -54,6 +74,41 @@ export function ApplicationProvider({ children }) {
     };
 
     fetchApplications();
+
+    return () => {
+      isActive = false;
+    };
+  }, [isAuthLoading, userId]);
+
+  // Load the logged-in user's interviews.
+  useEffect(() => {
+    if (isAuthLoading || !userId) return;
+
+    let isActive = true;
+
+    const fetchInterviews = async () => {
+      setIsInterviewsLoading(true);
+      setInterviewsError("");
+
+      try {
+        const data = await apiRequest("/interviews");
+
+        if (isActive) {
+          setInterviews(data.interviews.map(mapInterview));
+        }
+      } catch (error) {
+        if (isActive) {
+          setInterviews([]);
+          setInterviewsError(error.message);
+        }
+      } finally {
+        if (isActive) {
+          setIsInterviewsLoading(false);
+        }
+      }
+    };
+
+    fetchInterviews();
 
     return () => {
       isActive = false;
@@ -128,28 +183,67 @@ export function ApplicationProvider({ children }) {
     }
   };
 
-  // Temporary local interview actions.
-  const addInterview = (formData) => {
-    const newInterview = {
-      ...formData,
-      id: Date.now(),
-    };
+  // Create an interview in MongoDB.
+  const addInterview = async (formData) => {
+    try {
+      const data = await apiRequest("/interviews", {
+        method: "POST",
+        body: JSON.stringify(toInterviewPayload(formData)),
+      });
 
-    setInterviews((current) => [newInterview, ...current]);
+      const newInterview = mapInterview(data.interview);
+
+      setInterviews((current) => [newInterview, ...current]);
+      setInterviewsError("");
+
+      return newInterview;
+    } catch (error) {
+      setInterviewsError(error.message);
+      throw error;
+    }
   };
 
-  const updateInterview = (id, updatedData) => {
-    setInterviews((current) =>
-      current.map((interview) =>
-        interview.id === id ? { ...updatedData, id } : interview,
-      ),
-    );
+  // Update an interview in MongoDB.
+  const updateInterview = async (id, updatedData) => {
+    try {
+      const data = await apiRequest(`/interviews/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(toInterviewPayload(updatedData)),
+      });
+
+      const updatedInterview = mapInterview(data.interview);
+
+      setInterviews((current) =>
+        current.map((interview) =>
+          interview.id === id ? updatedInterview : interview,
+        ),
+      );
+
+      setInterviewsError("");
+
+      return updatedInterview;
+    } catch (error) {
+      setInterviewsError(error.message);
+      throw error;
+    }
   };
 
-  const deleteInterview = (id) => {
-    setInterviews((current) =>
-      current.filter((interview) => interview.id !== id),
-    );
+  // Delete an interview from MongoDB.
+  const deleteInterview = async (id) => {
+    try {
+      await apiRequest(`/interviews/${id}`, {
+        method: "DELETE",
+      });
+
+      setInterviews((current) =>
+        current.filter((interview) => interview.id !== id),
+      );
+
+      setInterviewsError("");
+    } catch (error) {
+      setInterviewsError(error.message);
+      throw error;
+    }
   };
 
   return (
@@ -162,7 +256,11 @@ export function ApplicationProvider({ children }) {
         addApplication,
         updateApplication,
         deleteApplication,
-        interviews,
+
+        interviews: userId ? interviews : [],
+        isInterviewsLoading:
+          isAuthLoading || (Boolean(userId) && isInterviewsLoading),
+        interviewsError: userId ? interviewsError : "",
         addInterview,
         updateInterview,
         deleteInterview,
