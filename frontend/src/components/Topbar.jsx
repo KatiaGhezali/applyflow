@@ -164,7 +164,7 @@ function Topbar({ onMenuClick, onAddApplication }) {
             }}
           />
 
-          {searchTerm ? (
+          {searchTerm && (
             <button
               type="button"
               className="search-clear-button"
@@ -176,8 +176,6 @@ function Topbar({ onMenuClick, onAddApplication }) {
             >
               <X size={15} />
             </button>
-          ) : (
-            <kbd>⌘ K</kbd>
           )}
         </div>
 
