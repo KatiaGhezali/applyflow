@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
@@ -9,9 +10,10 @@ import {
   LogOut,
   Layers3,
   X,
+  MoreHorizontal,
 } from "lucide-react";
 import { useApplications } from "../context/useApplications";
-import { useUserSettings } from "../context/useUserSettings";
+
 import { useAuth } from "../context/useAuth";
 
 const navigation = [
@@ -23,13 +25,32 @@ const navigation = [
 
 function Sidebar({ isOpen, onClose }) {
   const { applications } = useApplications();
-  const { settings } = useUserSettings();
-  const { logout } = useAuth();
+
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
+
+  const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
+
+  const fullName = user?.fullName?.trim() || "Your account";
+  const email = user?.email || "";
+
+  const initials = fullName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join("");
 
   const handleLogout = () => {
     logout();
+    setIsAccountMenuOpen(false);
     navigate("/login");
+  };
+
+  const handleSettings = () => {
+    setIsAccountMenuOpen(false);
+    navigate("/settings");
+    onClose?.();
   };
   return (
     <>
@@ -112,12 +133,40 @@ function Sidebar({ isOpen, onClose }) {
           </button>
 
           <div className="sidebar-user">
-            <div className="user-avatar">KG</div>
+            <div className="user-avatar">{initials || "?"}</div>
+
             <div className="sidebar-user-info">
-              <strong>{settings.fullName || "Your name"}</strong>
-              <span>Free plan</span>
+              <strong>{fullName}</strong>
+              <span>{email}</span>
             </div>
-            <span className="user-menu-dots">···</span>
+
+            <button
+              className="user-menu-dots"
+              type="button"
+              aria-label="Open account menu"
+              aria-expanded={isAccountMenuOpen}
+              onClick={() => setIsAccountMenuOpen((current) => !current)}
+            >
+              <MoreHorizontal size={20} />
+            </button>
+
+            {isAccountMenuOpen && (
+              <div className="sidebar-account-menu">
+                <button type="button" onClick={handleSettings}>
+                  <Settings size={15} />
+                  Settings
+                </button>
+
+                <button
+                  type="button"
+                  className="delete-action"
+                  onClick={handleLogout}
+                >
+                  <LogOut size={15} />
+                  Log out
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </aside>

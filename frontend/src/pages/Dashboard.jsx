@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   BriefcaseBusiness,
   CalendarDays,
@@ -6,16 +7,67 @@ import {
   ArrowUpRight,
   ArrowRight,
   MoreHorizontal,
+  Pencil,
+  Trash2,
 } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
 import { useApplications } from "../context/useApplications";
-import { Link } from "react-router-dom";
-import { useUserSettings } from "../context/useUserSettings";
+import { useAuth } from "../context/useAuth";
+import ApplicationModal from "../components/ApplicationModal";
 
 function Dashboard() {
-  const { settings } = useUserSettings();
-  const { applications, interviews } = useApplications();
+  const navigate = useNavigate();
+  const { user } = useAuth();
 
-  const firstName = settings.fullName.trim().split(/\s+/)[0] || "there";
+  const {
+    applications,
+    interviews,
+    addApplication,
+    updateApplication,
+    deleteApplication,
+  } = useApplications();
+
+  const [activeMenu, setActiveMenu] = useState(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingApplication, setEditingApplication] = useState(null);
+  const [actionError, setActionError] = useState("");
+
+  const fullName = user?.fullName?.trim() || "";
+  const firstName = fullName.split(/\s+/)[0] || "there";
+
+  const openEditModal = (application) => {
+    setEditingApplication(application);
+    setActiveMenu(null);
+    setActionError("");
+    setIsModalOpen(true);
+  };
+
+  const handleSaveApplication = async (formData) => {
+    if (editingApplication) {
+      await updateApplication(editingApplication.id, formData);
+    } else {
+      await addApplication(formData);
+    }
+
+    setEditingApplication(null);
+  };
+
+  const handleDeleteApplication = async (application) => {
+    const confirmed = window.confirm(
+      `Are you sure you want to delete ${application.position} at ${application.company}?`,
+    );
+
+    if (!confirmed) return;
+
+    setActiveMenu(null);
+    setActionError("");
+
+    try {
+      await deleteApplication(application.id);
+    } catch (error) {
+      setActionError(error.message || "Unable to delete this application.");
+    }
+  };
 
   const stats = [
     {
@@ -73,6 +125,11 @@ function Dashboard() {
   };
   return (
     <div className="dashboard">
+      {actionError && (
+        <p className="form-error" role="alert">
+          {actionError}
+        </p>
+      )}
       <section className="welcome-section">
         <div>
           <p className="welcome-eyebrow">
@@ -109,13 +166,6 @@ function Dashboard() {
                 <div className={`stat-icon stat-icon-${stat.color}`}>
                   <Icon size={20} />
                 </div>
-                <button
-                  className="card-more-button"
-                  aria-label={`More options for ${stat.label}`}
-                  type="button"
-                >
-                  <MoreHorizontal size={20} />
-                </button>
               </div>
 
               <p className="stat-label">{stat.label}</p>
@@ -181,13 +231,46 @@ function Dashboard() {
                     </td>
 
                     <td>
-                      <button
-                        className="table-more-button"
-                        aria-label={`More options for ${application.company}`}
-                        type="button"
-                      >
-                        <MoreHorizontal size={19} />
-                      </button>
+                      <div className="application-actions">
+                        <button
+                          className="table-more-button"
+                          aria-label={`More options for ${application.company}`}
+                          aria-expanded={activeMenu === application.id}
+                          type="button"
+                          onClick={() =>
+                            setActiveMenu((current) =>
+                              current === application.id
+                                ? null
+                                : application.id,
+                            )
+                          }
+                        >
+                          <MoreHorizontal size={19} />
+                        </button>
+
+                        {activeMenu === application.id && (
+                          <div className="application-action-menu">
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(application)}
+                            >
+                              <Pencil size={15} />
+                              Edit
+                            </button>
+
+                            <button
+                              className="delete-action"
+                              type="button"
+                              onClick={() =>
+                                handleDeleteApplication(application)
+                              }
+                            >
+                              <Trash2 size={15} />
+                              Delete
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -209,8 +292,9 @@ function Dashboard() {
 
             <button
               className="card-more-button"
-              aria-label="More interview options"
+              aria-label="View all interviews"
               type="button"
+              onClick={() => navigate("/interviews")}
             >
               <MoreHorizontal size={20} />
             </button>
@@ -257,6 +341,15 @@ function Dashboard() {
           </a>
         </article>
       </section>
+      <ApplicationModal
+        isOpen={isModalOpen}
+        onClose={() => {
+          setIsModalOpen(false);
+          setEditingApplication(null);
+        }}
+        onSave={handleSaveApplication}
+        application={editingApplication}
+      />
     </div>
   );
 }

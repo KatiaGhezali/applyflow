@@ -57,6 +57,7 @@ export const register = async (req, res) => {
         id: user._id,
         fullName: user.fullName,
         email: user.email,
+        preferences: user.preferences,
       },
     });
   } catch (error) {
@@ -120,6 +121,7 @@ export const login = async (req, res) => {
         id: user._id,
         fullName: user.fullName,
         email: user.email,
+        preferences: user.preferences,
       },
     });
   } catch (error) {
@@ -140,6 +142,162 @@ export const getMe = async (req, res) => {
       id: req.user._id,
       fullName: req.user.fullName,
       email: req.user.email,
+      preferences: req.user.preferences,
     },
   });
+};
+
+// Update the currently authenticated user's profile.
+export const updateMe = async (req, res) => {
+  try {
+    const { fullName } = req.body;
+
+    if (typeof fullName !== "string" || !fullName.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide a valid full name.",
+      });
+    }
+
+    const updatedUser = await User.findByIdAndUpdate(
+      req.user._id,
+      { fullName: fullName.trim() },
+      {
+        returnDocument: "after",
+        runValidators: true,
+      },
+    );
+
+    if (!updatedUser) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found.",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Profile updated successfully.",
+      user: {
+        id: updatedUser._id,
+        fullName: updatedUser.fullName,
+        email: updatedUser.email,
+        preferences: updatedUser.preferences,
+      },
+    });
+  } catch (error) {
+    console.error("Profile update error:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: "Server error while updating your profile.",
+    });
+  }
+};
+
+const allowedJobTypes = [
+  "Full-time",
+  "Part-time",
+  "Contract",
+  "Internship",
+  "Freelance",
+];
+
+// Update the authenticated user's job and notification preferences.
+export const updatePreferences = async (req, res) => {
+  try {
+    const {
+      jobTitle,
+      location,
+      jobType,
+      emailNotifications,
+      interviewReminders,
+      applicationUpdates,
+    } = req.body;
+
+    const preferences = {};
+
+    if (jobTitle !== undefined) {
+      if (typeof jobTitle !== "string") {
+        return res.status(400).json({
+          success: false,
+          message: "Professional title must be text.",
+        });
+      }
+
+      preferences["preferences.jobTitle"] = jobTitle.trim();
+    }
+
+    if (location !== undefined) {
+      if (typeof location !== "string") {
+        return res.status(400).json({
+          success: false,
+          message: "Preferred location must be text.",
+        });
+      }
+
+      preferences["preferences.location"] = location.trim();
+    }
+
+    if (jobType !== undefined) {
+      if (!allowedJobTypes.includes(jobType)) {
+        return res.status(400).json({
+          success: false,
+          message: "Please select a valid employment type.",
+        });
+      }
+
+      preferences["preferences.jobType"] = jobType;
+    }
+
+    const notificationFields = [
+      "emailNotifications",
+      "interviewReminders",
+      "applicationUpdates",
+    ];
+
+    for (const field of notificationFields) {
+      if (req.body[field] !== undefined) {
+        if (typeof req.body[field] !== "boolean") {
+          return res.status(400).json({
+            success: false,
+            message: `${field} must be true or false.`,
+          });
+        }
+
+        preferences[`preferences.${field}`] = req.body[field];
+      }
+    }
+
+    const updatedUser = await User.findByIdAndUpdate(
+      req.user._id,
+      { $set: preferences },
+      {
+        returnDocument: "after",
+        runValidators: true,
+        upsert: false,
+        setDefaultsOnInsert: false,
+      },
+    );
+
+    if (!updatedUser) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found.",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Preferences saved successfully.",
+      preferences: updatedUser.preferences,
+    });
+  } catch (error) {
+    console.error("Preferences update error:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: "Server error while updating preferences.",
+    });
+  }
 };

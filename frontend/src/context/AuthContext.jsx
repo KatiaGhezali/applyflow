@@ -70,6 +70,46 @@ export function AuthProvider({ children }) {
     }
   };
 
+  // Update the authenticated user's profile.
+  const updateProfile = async (fullName) => {
+    try {
+      const data = await apiRequest("/auth/me", {
+        method: "PUT",
+        body: JSON.stringify({ fullName }),
+      });
+
+      // Update the shared authenticated user immediately.
+      setUser(data.user);
+
+      return { success: true };
+    } catch (error) {
+      return {
+        success: false,
+        message: error.message,
+      };
+    }
+  };
+
+  // Save the user's job search and notification preferences.
+  const updatePreferences = async (preferences) => {
+    try {
+      const data = await apiRequest("/auth/preferences", {
+        method: "PUT",
+        body: JSON.stringify(preferences),
+      });
+      setUser((currentUser) => ({
+        ...currentUser,
+        preferences: data.preferences,
+      }));
+
+      return { success: true };
+    } catch (error) {
+      return {
+        success: false,
+        message: error.message,
+      };
+    }
+  };
   // Log out the current user.
   const logout = () => {
     localStorage.removeItem("applyflow_token");
@@ -84,6 +124,8 @@ export function AuthProvider({ children }) {
         isLoading,
         login,
         register,
+        updateProfile,
+        updatePreferences,
         logout,
       }}
     >

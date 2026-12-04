@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useUserSettings } from "../context/useUserSettings";
+import { useAuth } from "../context/useAuth";
 import { motion } from "framer-motion";
 import {
   UserRound,
@@ -12,7 +13,12 @@ import {
 
 function Settings() {
   const { settings, updateSettings } = useUserSettings();
+  const { user, updateProfile, updatePreferences } = useAuth();
+
+  const [fullName, setFullName] = useState(user?.fullName || "");
   const [saved, setSaved] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState("");
 
   const handleChange = (event) => {
     const { name, value, type, checked } = event.target;
@@ -24,11 +30,35 @@ function Settings() {
     setSaved(false);
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
-    setSaved(true);
-  };
 
+    setSaved(false);
+    setError("");
+    setIsSaving(true);
+
+    try {
+      // 1- save the user's profile information.
+      const profileResult = await updateProfile(fullName);
+
+      if (!profileResult.success) {
+        setError(profileResult.message);
+        return;
+      }
+
+      // 2- save job search and notification preferences.
+      const preferencesResult = await updatePreferences(settings);
+
+      if (!preferencesResult.success) {
+        setError(preferencesResult.message);
+        return;
+      }
+
+      setSaved(true);
+    } finally {
+      setIsSaving(false);
+    }
+  };
   return (
     <motion.div
       initial={{ opacity: 0, y: 12 }}
@@ -71,10 +101,15 @@ function Settings() {
               </span>
               <input
                 name="fullName"
-                value={settings.fullName}
-                onChange={handleChange}
+                value={fullName}
+                onChange={(event) => {
+                  setFullName(event.target.value);
+                  setSaved(false);
+                  setError("");
+                }}
                 className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
                 required
+                minLength={2}
               />
             </label>
 
@@ -84,12 +119,13 @@ function Settings() {
               </span>
               <input
                 type="email"
-                name="email"
-                value={settings.email}
-                onChange={handleChange}
-                className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
-                required
+                value={user?.email || ""}
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-500 outline-none"
+                readOnly
               />
+              <span className="block text-xs text-slate-400">
+                Your account email cannot currently be changed.
+              </span>
             </label>
 
             <label className="space-y-2">
@@ -229,20 +265,27 @@ function Settings() {
           </div>
         </section>
 
+        {error && (
+          <p role="alert" className="text-sm font-medium text-red-600">
+            {error}
+          </p>
+        )}
+
         <div className="flex flex-wrap items-center justify-end gap-4">
           {saved && (
             <span className="inline-flex items-center gap-2 text-sm font-medium text-emerald-600">
               <Check size={17} />
-              Changes saved for this session
+              Changes saved successfully.
             </span>
           )}
 
           <button
             type="submit"
-            className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+            disabled={isSaving}
+            className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <Save size={17} />
-            Save changes
+            {isSaving ? "Saving..." : "Save changes"}
           </button>
         </div>
       </form>

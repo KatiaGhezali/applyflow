@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { UserSettingsContext } from "./UserSettingsContext";
+import { useAuth } from "./useAuth";
 
-const initialSettings = {
-  fullName: "Katia Ghezali",
-  email: "katia@example.com",
+const defaultSettings = {
   jobTitle: "Frontend Developer",
   location: "Remote",
   jobType: "Full-time",
@@ -13,11 +12,24 @@ const initialSettings = {
 };
 
 export function UserSettingsProvider({ children }) {
-  const [settings, setSettings] = useState(initialSettings);
+  const { user } = useAuth();
+
+  return (
+    <UserSettingsState key={user?.id || "guest"} user={user}>
+      {children}
+    </UserSettingsState>
+  );
+}
+
+function UserSettingsState({ children, user }) {
+  const [settings, setSettings] = useState(() => ({
+    ...defaultSettings,
+    ...user?.preferences,
+  }));
 
   const updateSettings = (updatedSettings) => {
-    setSettings((current) => ({
-      ...current,
+    setSettings((currentSettings) => ({
+      ...currentSettings,
       ...updatedSettings,
     }));
   };

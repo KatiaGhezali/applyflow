@@ -22,6 +22,37 @@ const userSchema = new mongoose.Schema(
       minlength: 8,
       select: false,
     },
+
+    //specific job search for the user and notification preferences
+    preferences: {
+      jobTitle: {
+        type: String,
+        default: "Frontend Developer",
+        trim: true,
+      },
+      location: {
+        type: String,
+        default: "Remote",
+        trim: true,
+      },
+      jobType: {
+        type: String,
+        enum: ["Full-time", "Part-time", "Contract", "Internship", "Freelance"],
+        default: "Full-time",
+      },
+      emailNotifications: {
+        type: Boolean,
+        default: true,
+      },
+      interviewReminders: {
+        type: Boolean,
+        default: true,
+      },
+      applicationUpdates: {
+        type: Boolean,
+        default: true,
+      },
+    },
   },
   {
     timestamps: true,
