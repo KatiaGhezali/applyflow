@@ -40,6 +40,11 @@ const userSchema = new mongoose.Schema(
         enum: ["Full-time", "Part-time", "Contract", "Internship", "Freelance"],
         default: "Full-time",
       },
+      theme: {
+        type: String,
+        enum: ["light", "dark", "system"],
+        default: "system",
+      },
       emailNotifications: {
         type: Boolean,
         default: true,

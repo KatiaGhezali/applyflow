@@ -251,7 +251,7 @@ function Settings() {
 
         {/* Appearance information */}
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-          <div className="flex items-center gap-3">
+          <div className="mb-5 flex items-center gap-3">
             <div className="rounded-xl bg-purple-50 p-3 text-purple-600">
               <Palette size={21} />
             </div>
@@ -259,10 +259,30 @@ function Settings() {
             <div>
               <h2 className="font-bold text-slate-800">Appearance</h2>
               <p className="mt-1 text-sm text-slate-500">
-                ApplyFlow currently uses its default light appearance.
+                Choose how ApplyFlow looks on your device.
               </p>
             </div>
           </div>
+
+          <label className="block max-w-sm space-y-2">
+            <span className="text-sm font-medium text-slate-700">Theme</span>
+
+            <select
+              name="theme"
+              value={settings.theme}
+              onChange={handleChange}
+              className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+            >
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+              <option value="system">System default</option>
+            </select>
+          </label>
+
+          <p className="mt-3 text-xs text-slate-500">
+            Your selection takes effect immediately. Save changes to keep it
+            with your account.
+          </p>
         </section>
 
         {error && (

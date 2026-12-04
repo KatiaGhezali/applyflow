@@ -210,6 +210,7 @@ export const updatePreferences = async (req, res) => {
       jobTitle,
       location,
       jobType,
+      theme,
       emailNotifications,
       interviewReminders,
       applicationUpdates,
@@ -248,6 +249,17 @@ export const updatePreferences = async (req, res) => {
       }
 
       preferences["preferences.jobType"] = jobType;
+    }
+
+    if (theme !== undefined) {
+      if (!["light", "dark", "system"].includes(theme)) {
+        return res.status(400).json({
+          success: false,
+          message: "Please select a valid appearance theme.",
+        });
+      }
+
+      preferences["preferences.theme"] = theme;
     }
 
     const notificationFields = [

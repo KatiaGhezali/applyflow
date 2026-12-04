@@ -2293,3 +2293,246 @@
     right: -42px;
   }
 }
+/* =========================================
+   DARK THEME
+========================================= */
+
+/* Main application surfaces */
+:root.dark .topbar {
+  background: rgb(15 23 42 / 92%);
+  border-bottom-color: #263247;
+}
+
+:root.dark .stat-card,
+:root.dark .panel,
+:root.dark .placeholder-page,
+:root.dark .summary-card,
+:root.dark .applications-panel-full,
+:root.dark .kanban-column,
+:root.dark .application-modal,
+:root.dark .topbar-dropdown {
+  color: #e2e8f0;
+  background: #1e293b;
+  border-color: #334155;
+}
+
+/* Headings and primary text */
+:root.dark .welcome-section h1,
+:root.dark .placeholder-page h1,
+:root.dark .stat-value-row h2,
+:root.dark .panel-heading h2,
+:root.dark .company-cell strong,
+:root.dark .interview-details strong,
+:root.dark .interview-date strong,
+:root.dark .topbar-profile-info strong,
+:root.dark .modal-heading h2,
+:root.dark .kanban-column-title h2,
+:root.dark .kanban-card h3 {
+  color: #f1f5f9;
+}
+
+/* Secondary text */
+:root.dark .welcome-description,
+:root.dark .welcome-eyebrow,
+:root.dark .stat-label,
+:root.dark .stat-description,
+:root.dark .panel-heading p,
+:root.dark .interview-details span,
+:root.dark .interview-details small,
+:root.dark .interview-date span {
+  color: #94a3b8;
+}
+
+/* Topbar search */
+:root.dark .topbar-search {
+  color: #94a3b8;
+  background: #0f172a;
+  border-color: #334155;
+}
+
+:root.dark .topbar-search input {
+  color: #e2e8f0;
+}
+
+:root.dark .topbar-search input::placeholder {
+  color: #64748b;
+}
+
+:root.dark .topbar-search kbd {
+  color: #94a3b8;
+  background: #1e293b;
+  border-color: #475569;
+}
+
+:root.dark .topbar-profile-info span {
+  color: #94a3b8;
+}
+
+:root.dark .topbar-divider {
+  background: #334155;
+}
+
+/* Tables */
+:root.dark .applications-table th,
+:root.dark .full-applications-table th {
+  color: #94a3b8;
+  border-bottom-color: #334155;
+}
+
+:root.dark .applications-table td,
+:root.dark .full-applications-table td {
+  color: #cbd5e1;
+  border-bottom-color: #334155;
+}
+
+:root.dark .interview-item {
+  border-bottom-color: #334155;
+}
+
+/* Search, filter and sort controls */
+:root.dark .applications-toolbar,
+:root.dark .application-search,
+:root.dark .application-filter,
+:root.dark .application-sort {
+  color: #cbd5e1;
+  background: #0f172a;
+  border-color: #475569;
+}
+
+:root.dark .application-search input,
+:root.dark .application-filter select,
+:root.dark .application-sort select {
+  color: #e2e8f0;
+  background: transparent;
+}
+
+:root.dark input,
+:root.dark textarea,
+:root.dark select {
+  color: #e2e8f0;
+}
+
+:root.dark input::placeholder,
+:root.dark textarea::placeholder {
+  color: #64748b;
+}
+
+/* Modals and form controls */
+:root.dark .modal-heading,
+:root.dark .modal-footer {
+  border-color: #334155;
+}
+
+:root.dark .form-field input,
+:root.dark .form-field textarea,
+:root.dark .form-field select {
+  color: #e2e8f0;
+  background: #0f172a;
+  border-color: #475569;
+}
+
+:root.dark .modal-close-button {
+  color: #cbd5e1;
+}
+
+:root.dark .modal-close-button:hover {
+  background: #334155;
+}
+
+/* Kanban board */
+:root.dark .kanban-instructions {
+  color: #94a3b8;
+}
+
+:root.dark .kanban-column-header {
+  border-bottom-color: #334155;
+}
+
+:root.dark .kanban-count {
+  color: #cbd5e1;
+  background: #334155;
+}
+
+:root.dark .kanban-card {
+  color: #e2e8f0;
+  background: #0f172a;
+  border-color: #334155;
+}
+
+:root.dark .kanban-card-footer {
+  border-top-color: #334155;
+}
+
+:root.dark .kanban-empty {
+  color: #94a3b8;
+}
+
+/* Dropdown menus */
+:root.dark .application-action-menu,
+:root.dark .dropdown-account,
+:root.dark .dropdown-result {
+  color: #e2e8f0;
+  background: #1e293b;
+  border-color: #334155;
+}
+
+:root.dark .dropdown-heading,
+:root.dark .dropdown-footer {
+  color: #cbd5e1;
+  border-color: #334155;
+}
+
+:root.dark .application-action-menu button:hover,
+:root.dark .dropdown-result:hover {
+  background: #334155;
+}
+
+:root.dark .bg-white {
+  background-color: #1e293b;
+}
+
+:root.dark .bg-slate-50,
+:root.dark .bg-gray-50 {
+  background-color: #0f172a;
+}
+
+:root.dark .bg-slate-100,
+:root.dark .bg-gray-100 {
+  background-color: #334155;
+}
+
+:root.dark .text-slate-800,
+:root.dark .text-slate-700,
+:root.dark .text-gray-800,
+:root.dark .text-gray-700 {
+  color: #e2e8f0;
+}
+
+:root.dark .text-slate-600,
+:root.dark .text-slate-500,
+:root.dark .text-gray-600,
+:root.dark .text-gray-500 {
+  color: #94a3b8;
+}
+
+:root.dark .border-slate-200,
+:root.dark .border-slate-100,
+:root.dark .border-gray-200 {
+  border-color: #334155;
+}
+
+:root.dark .divide-slate-100 > :not(:last-child),
+:root.dark .divide-slate-200 > :not(:last-child) {
+  border-color: #334155;
+}
+
+/* Hover states */
+:root.dark .hover\:bg-slate-50:hover,
+:root.dark .hover\:bg-gray-50:hover {
+  background-color: #334155;
+}
+
+/* Scrollbar */
+:root.dark::-webkit-scrollbar-thumb {
+  background: #475569;
+}
